@@ -12,7 +12,7 @@
 #
 #  Variables leídas del .env del proyecto (solo estas, no se carga todo):
 #    MONITOR_WEBHOOK_TOKEN  token compartido con N8N (header X-Webhook-Token)
-#    SSHD_CONFIG_PATH       def. /etc/ssh/sshd_config
+#    SSHD_CONFIG_PATH       def. srv01/conf/sshd_config (contenedor nutrianimales-srv01)
 #    HOST_ID                def. nutrianimales-srv01
 #    HASH_WEBHOOK_URL       def. https://localhost:8443/webhook/hash-sshd
 # =====================================================================
@@ -27,7 +27,7 @@ leer_env() {  # leer_env VARIABLE -> valor en .env (vacío si no existe)
 
 WEBHOOK_TOKEN="${MONITOR_WEBHOOK_TOKEN:-$(leer_env MONITOR_WEBHOOK_TOKEN)}"
 SSHD_CONFIG_PATH="${SSHD_CONFIG_PATH:-$(leer_env SSHD_CONFIG_PATH)}"
-SSHD_CONFIG_PATH="${SSHD_CONFIG_PATH:-/etc/ssh/sshd_config}"
+SSHD_CONFIG_PATH="${SSHD_CONFIG_PATH:-$DIR/../srv01/conf/sshd_config}"
 HOST_ID="${HOST_ID:-$(leer_env HOST_ID)}"
 HOST_ID="${HOST_ID:-nutrianimales-srv01}"
 HASH_WEBHOOK_URL="${HASH_WEBHOOK_URL:-$(leer_env HASH_WEBHOOK_URL)}"

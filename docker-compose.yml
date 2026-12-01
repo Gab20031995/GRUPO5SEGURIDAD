@@ -186,6 +186,32 @@ services:
       - no-new-privileges:true
 
   # ---------------------------------------------------------------
+  # nutrianimales-srv01 — servidor SSH dedicado (D3). Su sshd_config es
+  # el archivo crítico de las alertas C1/C2. Se monta la CARPETA (no el
+  # archivo) para que los cambios hechos en el host se vean adentro.
+  # Aplicar un cambio:  docker compose restart srv01
+  # ---------------------------------------------------------------
+  srv01:
+    build: ./srv01
+    image: nutrianimales/srv01:latest
+    container_name: nutrianimales-srv01
+    hostname: nutrianimales-srv01
+    restart: unless-stopped
+    # Sin "ports:" -> SSH solo dentro de la red Docker
+    volumes:
+      - ./srv01/conf:/etc/ssh/conf:ro
+    environment:
+      TZ: America/Costa_Rica
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.60
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/sbin/sshd -t -f /etc/ssh/conf/sshd_config"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ---------------------------------------------------------------
   # OPCIONAL: túnel público SOLO para el webhook del bot de Telegram.
   # Se levanta con:  docker compose --profile tunel up -d
   # Apunta al puerto interno 8444 de Nginx, que solo deja pasar /webhook/
