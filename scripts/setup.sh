@@ -4,12 +4,16 @@
 #  - Crea .env con contraseñas aleatorias (chmod 600)       [hardening #2]
 #  - Crea ./data/* con chmod 700 y el dueño correcto         [hardening #10]
 #  - Genera el certificado TLS autofirmado de Nginx          [hardening #9]
-#  Uso:  ./scripts/setup.sh      (pide sudo para chown de volúmenes)
+#  Uso:  ./scripts/setup.sh      (en Linux/WSL pide sudo para chown de volúmenes)
+#  Compatible con Linux, WSL2 y macOS.
 # =====================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 rnd() { openssl rand -base64 32 | tr -dc 'A-Za-z0-9' | head -c "${1:-24}"; }
+# sed -i portable: GNU (Linux/WSL) y BSD (macOS) aceptan -i.bak
+sed_i() { sed -i.bak "$1" "$2" && rm -f "$2.bak"; }
+SO="$(uname -s)"
 
 # ---------- 1. .env ----------
 if [[ ! -f .env ]]; then
@@ -18,9 +22,9 @@ if [[ ! -f .env ]]; then
   for v in POSTGRES_PASSWORD AGENTE_IA_PASSWORD MONITOR_PASSWORD GERENTE_DB_PASSWORD \
            TI_DB_PASSWORD AUDITOR_DB_PASSWORD N8N_PASSWORD MONITOR_WEBHOOK_TOKEN PGADMIN_PASSWORD \
            GLPI_DB_PASSWORD GLPI_DB_ROOT_PASSWORD; do
-    sed -i "s|^${v}=.*|${v}=$(rnd 24)|" .env
+    sed_i "s|^${v}=.*|${v}=$(rnd 24)|" .env
   done
-  sed -i "s|^N8N_ENCRYPTION_KEY=.*|N8N_ENCRYPTION_KEY=$(rnd 40)|" .env
+  sed_i "s|^N8N_ENCRYPTION_KEY=.*|N8N_ENCRYPTION_KEY=$(rnd 40)|" .env
   echo "    -> Edite .env y coloque TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID y GROQ_API_KEY reales."
 else
   echo "[=] .env ya existe, no se sobrescribe"
@@ -31,10 +35,16 @@ ls -la .env
 # ---------- 2. Volúmenes ----------
 echo "[+] Creando volúmenes con permisos restringidos"
 mkdir -p data/postgres data/n8n data/pgadmin backups
-sudo chown 999:999   data/postgres      # usuario postgres de la imagen
-sudo chown 1000:1000 data/n8n           # usuario node (n8n)
-sudo chown 5050:5050 data/pgadmin       # usuario pgadmin
-sudo chmod 700 data/postgres data/n8n data/pgadmin
+if [[ "$SO" == "Darwin" ]]; then
+  # macOS + Docker Desktop: el acceso a los bind mounts pasa por el usuario
+  # del host, así que NO se cambia el dueño (con chown a 999 no podría leerlos).
+  chmod 700 data/postgres data/n8n data/pgadmin
+else
+  sudo chown 999:999   data/postgres      # usuario postgres de la imagen
+  sudo chown 1000:1000 data/n8n           # usuario node (n8n)
+  sudo chown 5050:5050 data/pgadmin       # usuario pgadmin
+  sudo chmod 700 data/postgres data/n8n data/pgadmin
+fi
 chmod 700 backups
 sudo ls -la data
 
