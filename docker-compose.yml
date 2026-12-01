@@ -129,6 +129,60 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # ===============================================================
+  #  Proyecto II — GLPI (ITSM / CMDB)
+  #  Misma política que el resto del stack: red interna sin salida,
+  #  sin "ports:" propios, acceso solo por Nginx (puerto 8445).
+  #  Volúmenes con nombre: las imágenes corren como usuarios no-root
+  #  (www-data / mysql) y así conservan los permisos correctos.
+  # ===============================================================
+  glpi-db:
+    image: mysql:8.4
+    container_name: nutri_glpi_db
+    restart: unless-stopped
+    # Sin "ports:" -> la BD de GLPI NO se expone al host
+    environment:
+      MYSQL_ROOT_PASSWORD: ${GLPI_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${GLPI_DB_NAME}
+      MYSQL_USER: ${GLPI_DB_USER}
+      MYSQL_PASSWORD: ${GLPI_DB_PASSWORD}
+      TZ: America/Costa_Rica
+    volumes:
+      - glpi_db:/var/lib/mysql
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.51
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  glpi:
+    image: glpi/glpi:${GLPI_VERSION:-latest}
+    container_name: nutri_glpi
+    restart: unless-stopped
+    depends_on:
+      glpi-db:
+        condition: service_healthy
+    environment:
+      # Con las 5 variables GLPI_DB_* la imagen instala la BD automáticamente
+      GLPI_DB_HOST: glpi-db
+      GLPI_DB_PORT: 3306
+      GLPI_DB_NAME: ${GLPI_DB_NAME}
+      GLPI_DB_USER: ${GLPI_DB_USER}
+      GLPI_DB_PASSWORD: ${GLPI_DB_PASSWORD}
+      TZ: America/Costa_Rica
+    volumes:
+      - glpi_data:/var/glpi
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.50
+    security_opt:
+      - no-new-privileges:true
+
   # ---------------------------------------------------------------
   # OPCIONAL: túnel público SOLO para el webhook del bot de Telegram.
   # Se levanta con:  docker compose --profile tunel up -d
@@ -145,6 +199,10 @@ services:
       - nginx
     networks:
       - nutrianimales-edge
+
+volumes:
+  glpi_data:
+  glpi_db:
 
 networks:
   nutrianimales-net:
