@@ -16,7 +16,8 @@ if [[ ! -f .env ]]; then
   echo "[+] Creando .env con contraseñas aleatorias"
   cp .env.example .env
   for v in POSTGRES_PASSWORD AGENTE_IA_PASSWORD MONITOR_PASSWORD GERENTE_DB_PASSWORD \
-           TI_DB_PASSWORD AUDITOR_DB_PASSWORD N8N_PASSWORD MONITOR_WEBHOOK_TOKEN PGADMIN_PASSWORD; do
+           TI_DB_PASSWORD AUDITOR_DB_PASSWORD N8N_PASSWORD MONITOR_WEBHOOK_TOKEN PGADMIN_PASSWORD \
+           GLPI_DB_PASSWORD GLPI_DB_ROOT_PASSWORD; do
     sed -i "s|^${v}=.*|${v}=$(rnd 24)|" .env
   done
   sed -i "s|^N8N_ENCRYPTION_KEY=.*|N8N_ENCRYPTION_KEY=$(rnd 40)|" .env
@@ -50,7 +51,7 @@ if [[ ! -f nginx/certs/nginx.crt ]]; then
 fi
 
 # ---------- 4. Scripts ejecutables ----------
-chmod +x scripts/*.sh host-monitor/*.sh ataques/*.sh postgres/init/*.sh 2>/dev/null || true
+chmod +x scripts/*.sh script/*.sh host-monitor/*.sh ataques/*.sh postgres/init/*.sh 2>/dev/null || true
 
 echo
 echo "Listo. Siguiente paso:  docker compose up -d --build"
