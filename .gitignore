@@ -20,3 +20,12 @@ host-monitor/monitor_host.env
 
 # Evidencias generadas por scripts/demo_alertas.sh y evidencias.sh
 evidencias/
+
+# --- Proyecto II ---
+# Estado local del script de hash de sshd_config
+script/estado/
+script/*.log
+# Archivos temporales de Office
+~$*
+.~lock.*#
+.DS_Store
