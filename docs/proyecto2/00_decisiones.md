@@ -8,6 +8,10 @@ Cada respuesta se registra aquí con un commit `docs(decisiones): ...`.
 |---|---|---|---|
 | D1 | ¿Repo/compose nuevo o sobre el del Proyecto I? | Sobre el repo del P-I (`GRUPO5SEGURIDAD`), en la rama `proyecto-ii`. GLPI se integra al mismo `docker-compose.yml` | 2026-11-30 |
 | D9 | Repositorio remoto | `https://github.com/Gab20031995/GRUPO5SEGURIDAD` | 2026-11-30 |
+| D2 | ¿En qué plataforma se trabaja? | Todas: el equipo usa macOS, Windows+WSL2 y Linux. Todo debe funcionar en las tres (`setup.sh` portable, `.gitattributes` con LF) | 2026-11-30 |
+| D3 | ¿Qué `sshd_config` se monitorea? | Contenedor SSH dedicado `nutrianimales-srv01` (`srv01/`), config en `srv01/conf/sshd_config` | 2026-11-30 |
+| D5 | ¿Dónde se guarda la línea base del hash? | Como dice el README del P-I: en PostgreSQL, esquema `monitor` (`monitor.hash_sshd`, patrón de `hash_archivos`). Los secretos siguen en `.env` | 2026-11-30 |
+| D12 | Integrantes | Malena, Guadalupe, Gabriel, Fabián y Guillermo. Reparto por requerimiento: pendiente | 2026-11-30 |
 
 ## Aplicado en la rama (revisar)
 
@@ -18,19 +22,29 @@ Cada respuesta se registra aquí con un commit `docs(decisiones): ...`.
 | Volúmenes | Volúmenes con nombre (`glpi_data`, `glpi_db`) en lugar de `./data` | Las imágenes corren como www-data/mysql; evita problemas de permisos |
 | Webhook | `script/hash_sshd.sh` usa HTTPS + `X-Webhook-Token` | Igual que `host-monitor/monitor_host.sh` |
 | Ruta | `script/` (singular) además de `scripts/` del P-I | Es la ruta exacta que pide el enunciado: `script/hash_sshd.sh` |
+| BD existente | `postgres/init/08_proyecto2_sshd.sql` solo corre al crear la BD | En una BD ya creada se aplica a mano (comando en el encabezado del archivo) |
+| SSH | `srv01` sin puertos publicados, solo en la red interna | Es el activo vigilado, no un punto de acceso |
 
 ## Pendientes
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D2 | ¿En qué máquina corre la demo? | Windows+WSL2 (donde se validó el P-I) · Mac · VM | WSL2: ya está validado. **Nota:** `scripts/setup.sh` usa `sed -i` de GNU y falla en macOS |
-| D3 | ¿Qué `sshd_config` se monitorea? | (a) El del host WSL/Linux · (b) contenedor `nutrianimales-srv01` con OpenSSH | (a) si la demo es en WSL: es real y ya existe; editar requiere `sudo` |
 | D4 | Versión de GLPI | 11.0.x · 10.0.x | Fijar `GLPI_VERSION` a la 11.0.x vigente en la semana 1 |
-| D5 | ¿Dónde se guarda la línea base del hash? | Static data de N8N · tabla en PostgreSQL (esquema `monitor`) · campo del activo en GLPI | Campo/nota del activo en GLPI: evidencia directa de A.8.9 |
 | D6 | ¿Cómo sabe N8N que un Change aprobado cubre este cambio? | Categoría + activo vinculado · palabra clave en el título · ventana de tiempo | Change aprobado, vinculado al activo `nutrianimales-srv01`, categoría "Configuración SSH" |
 | D7 | ¿Cómo se dispara C3? | Schedule en el mismo workflow · workflow aparte | Schedule cada 5 min en el mismo `n8n_workflow.json` |
 | D8 | Telegram | Reusar bot y credencial "Telegram Bot NutriAnimales" del P-I · bot nuevo | Reusar |
 | D10 | Ramas | Todo en `proyecto-ii` y merge al final · rama por requerimiento | `proyecto-ii` como base; ramas cortas por requerimiento si trabajan en paralelo |
 | D11 | Documentos .docx/.xlsx | Fuente en Markdown y exportar al final · editar Office directo | Markdown + exportar |
-| D12 | Integrantes y reparto | — | Un responsable por requerimiento (R1–R6) |
+| D12b | ¿Quién es responsable de cada requerimiento? | Ver propuesta abajo | Un responsable por requerimiento |
 | D13 | ¿Cómo se construye el flujo de N8N? | Generado con Python como en el P-I (`generar_flujos.py`) · armado a mano en el editor y exportado | Generado: reproducible y con diff legible; se exporta también como `n8n_workflow.json` |
+
+## Propuesta de reparto (D12b, para discutir)
+
+| Requerimiento | Peso en rúbrica | Responsable |
+|---|---|---|
+| R1 Núcleo documental SGSI (documento base, política de cambios, riesgos) | 25 % (con R2 y R6) | _por definir_ |
+| R2 SoA con los 4 controles | ↑ | _por definir_ |
+| R3 ITIL 4 en GLPI (CMDB, SLA, problemas, cambios, API) | 25 % | _por definir_ |
+| R4 Automatización N8N + alertas C1–C3 | 20 % | _por definir_ |
+| R5 Estudio de caso (5 pasos con evidencia y tiempos) | 30 % | _por definir_ |
+| R6 Auditoría interna (2 no conformidades en GLPI) + informe final | ↑ con R1 | _por definir_ |
