@@ -96,6 +96,9 @@ $catSeg = asegurar('ITILCategory', ['name' => 'Seguridad', 'is_incident' => 1, '
 $catSsh = asegurar('ITILCategory', ['name' => 'Configuración SSH', 'itilcategories_id' => $catSeg, 'is_incident' => 1, 'is_request' => 0, 'is_problem' => 1, 'is_change' => 1,
     'comment' => 'Cambios e incidentes sobre sshd_config (ISO 27001 A.8.9 / A.8.32)'], ['name', 'itilcategories_id']);
 
+$catAud = asegurar('ITILCategory', ['name' => 'Auditoría interna', 'is_incident' => 0, 'is_request' => 0, 'is_problem' => 1, 'is_change' => 1,
+    'comment' => 'No conformidades de la auditoría interna (cláusula 9.2 y 10.2) y sus acciones correctivas']);
+
 echo "== Calendario 24x7\n";
 $cal = asegurar('Calendar', ['name' => '24x7 NutriAnimales', 'comment' => 'Servicio crítico: SLA corre las 24 horas, todos los días']);
 $segs = api('GET', "Calendar/$cal/CalendarSegment") ?? [];
