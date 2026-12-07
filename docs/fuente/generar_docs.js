@@ -106,7 +106,7 @@ function documento(titulo, codigo, children, opciones = {}) {
 function control(codigo, version, extra = []) {
   return tabla(['Campo', 'Valor'], [
     ['Código', codigo], ['Versión', version], ['Fecha', '7 de diciembre de 2026'],
-    ['Elaborado por', 'Grupo 5: Malena, Guadalupe, Gabriel, Fabián y Guillermo'],
+    ['Elaborado por', 'Grupo 5: Malena Velasquez Villagra, Guadalupe Casco Garcia, Gabriel Corrales Mora, Fabian Montero Fallas y Guillermo Jiménez Varela'],
     ['Aprobado por', 'Gerencia General de NutriAnimales S.A. [COMPLETAR: nombre y fecha de aprobación]'],
     ['Clasificación', 'Uso interno'], ...extra,
   ], [2400, 6960]);
@@ -179,7 +179,7 @@ const doc01 = documento('Documento base del SGSI', 'SGSI-DOC-01', [
     ['Seguridad de los datos (art. 10): adoptar medidas técnicas y organizativas que eviten la alteración, pérdida, tratamiento o acceso no autorizado.', 'RBAC de 3 roles, TLS obligatorio, auditoría de cambios en datos (Proyecto I); control de configuración y de cambios (A.8.9, A.8.32).'],
     ['Consentimiento informado (art. 5) y calidad de la información (art. 6).', 'Formularios de venta con cláusula de consentimiento; datos limitados a lo necesario para la relación comercial.'],
     ['Derechos de acceso, rectificación y supresión del titular (art. 7).', 'Procedimiento de atención por medio de una solicitud en GLPI, con respuesta dentro del plazo legal.'],
-    ['Gestión de vulneraciones de seguridad (reglamento).', 'Todo incidente de seguridad se registra en GLPI con SLA; si involucra datos personales, la Gerencia evalúa la comunicación a los titulares y a la PRODHAB según el reglamento. [COMPLETAR: verificar artículo y plazo vigentes del reglamento]'],
+    ['Gestión de vulneraciones de seguridad (reglamento, arts. 38 y 39).', 'Todo incidente de seguridad se registra en GLPI con SLA. Si compromete datos personales, la Gerencia informa a los titulares afectados dentro de los 5 días hábiles desde que ocurrió e inicia en ese plazo una revisión exhaustiva (art. 38). El aviso a los titulares y a la PRODHAB indica la naturaleza del incidente, los datos comprometidos, las acciones correctivas inmediatas y dónde obtener más información (art. 39).'],
   ], [4300, 5060]),
   P('Existen proyectos de ley para reformar integralmente la Ley 8968; el SGSI revisará este apartado si alguno se aprueba.', { run: { italics: true, size: 20 } }),
 
@@ -308,7 +308,7 @@ const informe = documento('Informe técnico · Proyecto II', 'Informe técnico P
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 400, after: 200 }, children: [new TextRun({ text: 'Proyecto de Investigación Aplicada II', size: 28, color: AZUL })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 400 }, children: [new TextRun({ text: 'Implementación de GLPI para la gestión de servicios de TI (ITSM), configuración (CMDB) y cumplimiento ISO/IEC 27001 en NutriAnimales S.A.', size: 40, bold: true, color: AZUL })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Profesor: MSc. Joshua Vargas Salas', size: 22 })] }),
-  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Grupo 5: Malena [COMPLETAR: apellidos], Guadalupe [COMPLETAR], Gabriel [COMPLETAR], Fabián [COMPLETAR] y Guillermo [COMPLETAR]', size: 22 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Grupo 5: Malena Velasquez Villagra, Guadalupe Casco Garcia, Gabriel Corrales Mora, Fabian Montero Fallas y Guillermo Jiménez Varela', size: 22 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'III cuatrimestre 2026 · Entrega y exposición: 14 de diciembre de 2026', size: 22 })] }),
   BR(),
   new TableOfContents('Contenido', { hyperlink: true, headingStyleRange: '1-2' }),
