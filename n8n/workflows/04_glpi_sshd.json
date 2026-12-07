@@ -79,7 +79,8 @@
         "chatId": "={{ $json.chat_id }}",
         "text": "={{ $json.texto }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "8de1f4ab-a670-46bf-a896-a9b3f9440f7e",
@@ -962,7 +963,8 @@
         "chatId": "={{ $json.chat_id }}",
         "text": "={{ $json.texto }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "0c46e0fb-04ef-4153-bd84-063355ad0fb8",

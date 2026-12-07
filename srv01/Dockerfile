@@ -7,7 +7,7 @@ FROM alpine:3.20
 RUN apk add --no-cache openssh-server \
  && ssh-keygen -A \
  && adduser -D -s /bin/sh soporte \
- && passwd -l soporte
+ && (passwd -l soporte || true)   # adduser -D ya la deja bloqueada en Alpine reciente
 EXPOSE 22
 # -D primer plano, -e logs a stdout, -f config montada desde ./srv01/conf
 CMD ["/usr/sbin/sshd", "-D", "-e", "-f", "/etc/ssh/conf/sshd_config"]
