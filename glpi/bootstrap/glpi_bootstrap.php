@@ -125,20 +125,23 @@ foreach ($SLAS as [$nombre, $tipo, $num, $unidad]) {
 $slaTTR = $slaId['SLA Crítico - resolución 1 hora'];
 $slaTTO = $slaId['SLA Crítico - atención 15 minutos'];
 
-echo "== Regla de negocio: SLA crítico para la categoría Configuración SSH\n";
-$regla = asegurar('RuleTicket', ['name' => 'NutriAnimales · SLA crítico para Configuración SSH', 'sub_type' => 'RuleTicket',
-    'match' => 'AND', 'is_active' => 1, 'condition' => 1 /* al crear */, 'entities_id' => 0, 'is_recursive' => 1,
-    'description' => 'A.5.26: todo incidente de la categoría Configuración SSH recibe el SLA crítico de 1 hora'], ['name']);
+echo "== Regla de negocio: clasificación + SLA crítico para sshd_config\n";
+// Una sola regla (GLPI no encadena la salida de una regla de tickets con la
+// siguiente): si el título menciona sshd_config O la categoría ya es
+// Configuración SSH -> categoría, SLA crítico (TTR 1 h, TTO 15 min) y
+// prioridad mayor. Así N8N no necesita conocer IDs internos de GLPI.
+$regla = asegurar('RuleTicket', ['name' => 'NutriAnimales · Incidentes de sshd_config: categoría y SLA crítico', 'sub_type' => 'RuleTicket',
+    'match' => 'OR', 'is_active' => 1, 'condition' => 1 /* al crear */, 'entities_id' => 0, 'is_recursive' => 1,
+    'description' => 'A.5.26 / ITIL SLA: los incidentes de configuración SSH reciben el SLA crítico de 1 hora'], ['name']);
 $crit = api('GET', "RuleTicket/$regla/RuleCriteria") ?? [];
 if (!$crit) {
+    // condition: 0 = es, 2 = contiene
+    api('POST', 'RuleCriteria', ['input' => ['rules_id' => $regla, 'criteria' => 'name', 'condition' => 2, 'pattern' => 'sshd_config']]);
     api('POST', 'RuleCriteria', ['input' => ['rules_id' => $regla, 'criteria' => 'itilcategories_id', 'condition' => 0, 'pattern' => (string)$catSsh]]);
-    api('POST', 'RuleCriteria', ['input' => ['rules_id' => $regla, 'criteria' => 'type', 'condition' => 0, 'pattern' => '1']]);
-    api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => 'slas_id_ttr', 'value' => (string)$slaTTR]]);
-    api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => 'slas_id_tto', 'value' => (string)$slaTTO]]);
-    api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => 'urgency', 'value' => '5']]);
-    api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => 'impact', 'value' => '5']]);
-    api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => 'priority', 'value' => '6']]);
-    echo "  + criterios (categoría + tipo incidente) y acciones (SLA TTR/TTO, urgencia/impacto muy altos, prioridad mayor)\n";
+    foreach ([['itilcategories_id', $catSsh], ['slas_id_ttr', $slaTTR], ['slas_id_tto', $slaTTO], ['urgency', 5], ['impact', 5], ['priority', 6]] as [$campo, $valor]) {
+        api('POST', 'RuleAction', ['input' => ['rules_id' => $regla, 'action_type' => 'assign', 'field' => $campo, 'value' => (string)$valor]]);
+    }
+    echo "  + criterios (título contiene sshd_config O categoría Configuración SSH) y 6 acciones\n";
 }
 
 echo "== CMDB (A.5.9)\n";
@@ -189,7 +192,7 @@ $user = api('GET', "User/$uN8n");
 $userToken = '(ya existe: use --regenerar-tokens para crear uno nuevo)';
 if (empty($user['api_token_date']) || $REGENERAR) {
     $userToken = token();
-    api('PUT', "User/$uN8n", ['input' => ['id' => $uN8n, 'api_token' => $userToken]]);
+    api('PUT', "User/$uN8n", ['input' => ['id' => $uN8n, 'api_token' => $userToken, 'api_token_date' => date('Y-m-d H:i:s')]]);
     echo "  + api_token generado\n";
 }
 
