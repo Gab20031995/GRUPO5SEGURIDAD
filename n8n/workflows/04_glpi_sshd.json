@@ -9,7 +9,7 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "08e74eae-d7fa-44ba-b2c5-11444d95fc24",
+      "id": "eab2a2cd-c3f1-4797-8991-8c6238a05d8f",
       "name": "Webhook hash sshd_config",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -23,13 +23,13 @@
           "name": "Token Webhook Host"
         }
       },
-      "webhookId": "e3b37ab7-ca5e-463a-b92e-f8c3a8e95d59"
+      "webhookId": "4eec9e6a-d030-4386-8d41-ae3f22b82e7b"
     },
     {
       "parameters": {
         "jsCode": "// Formato del enunciado: {\"hash_sshd\":\"<sha256>\",\"timestamp\":\"...Z\",\"host\":\"...\"}\n// Solo pasan valores con forma estricta: así se pueden usar en SQL sin riesgo.\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || {};\n  const hash = String(b.hash_sshd || '').toLowerCase();\n  const host = String(b.host || '');\n  const ts = String(b.timestamp || '');\n  if (!/^[0-9a-f]{64}$/.test(hash)) continue;\n  if (!/^[A-Za-z0-9._-]{1,63}$/.test(host)) continue;\n  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/.test(ts)) continue;\n  out.push({ json: { hash, host, ts } });\n}\nreturn out;"
       },
-      "id": "c041f6bd-0c93-4690-a975-959e3fa72cf8",
+      "id": "22f4b95d-f7b9-4780-8fcb-ca339534426b",
       "name": "Validar JSON del script",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -44,7 +44,7 @@
         "query": "=SELECT * FROM monitor.comparar_hash_sshd('{{ $json.host }}', '{{ $json.hash }}', '{{ $json.ts }}'::timestamptz);",
         "options": {}
       },
-      "id": "5b36833e-4b32-4db8-ba37-75783a1dd9b8",
+      "id": "aea648bf-0b9a-4c4e-a1db-61d95f93836e",
       "name": "Comparar con línea base",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -65,7 +65,7 @@
         "numberOutputs": 4,
         "output": "={{ $json.estado === 'BASELINE_REGISTRADA' ? 0 : ($json.estado === 'DISTINTO' && $json.primera_deteccion && !$json.ticket_abierto) ? 1 : ($json.estado === 'IGUAL' && $json.ticket_abierto) ? 2 : 3 }}"
       },
-      "id": "7bbf5f9f-704c-4648-b48f-71f9b414f127",
+      "id": "7f2c5021-2f8b-4cb0-9a4f-4f30a3704567",
       "name": "¿Qué ocurrió?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -82,7 +82,7 @@
           "appendAttribution": false
         }
       },
-      "id": "9b7c49c4-9e77-4ab5-bea7-dde74b327138",
+      "id": "8de1f4ab-a670-46bf-a896-a9b3f9440f7e",
       "name": "Enviar a Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -101,7 +101,7 @@
       "parameters": {
         "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst c = $json;\nconst s = $('Validar JSON del script').first().json;\nreturn [{ json: { chat_id: c.chat_id, texto:\n`ℹ️ Línea base registrada · sshd_config\nFecha: ${fecha(s.ts)}\nHost: ${c.host}\nHash SHA-256: ${c.hash_esperado}\nControl: ISO 27001 A.8.9 (gestión de la configuración)\nAcción: ninguna. Desde ahora cualquier cambio dispara C1.` } }];"
       },
-      "id": "f3840cf2-06a8-43da-8628-07242c746dd5",
+      "id": "712c22dc-95f8-4f60-b228-18efc1c9be62",
       "name": "Mensaje línea base",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -118,7 +118,7 @@
         "genericAuthType": "httpCustomAuth",
         "options": {}
       },
-      "id": "1bdfc451-755b-4159-9814-01409cfcb4ba",
+      "id": "167fd8e7-8c85-412a-b77a-b00fd74911f9",
       "name": "GLPI · iniciar sesión",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -163,7 +163,7 @@
           ]
         }
       },
-      "id": "f518c419-e80f-49ad-bb53-3d52bbd6006b",
+      "id": "2dc3e8d7-863e-4dc3-a7b4-a3f94499ccca",
       "name": "GLPI · buscar servidor en CMDB",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -195,7 +195,7 @@
           ]
         }
       },
-      "id": "d7e39c50-eecf-4eed-b870-04a40b9bdc8d",
+      "id": "9adbb3de-8f95-4d4c-8e31-3546933fb902",
       "name": "GLPI · Changes del servidor",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -238,7 +238,7 @@
           ]
         }
       },
-      "id": "e3abb478-9734-47ad-9894-db34c627fbdb",
+      "id": "21844dce-406f-4674-a9a1-d8f3ed925c2f",
       "name": "GLPI · listar Changes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -257,9 +257,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// C2 (A.8.32): ¿existe un Change APROBADO vinculado al servidor?\n// Aprobado = validación global aceptada (3) o estado \"Aceptado\" (7),\n// y que no esté cerrado (6), rechazado (13) ni cancelado (14).\nconst c = $('Comparar con línea base').first().json;\nconst srv = ($('GLPI · buscar servidor en CMDB').first().json) || {};\nconst srvId = Array.isArray(srv) ? (srv[0]||{}).id : srv.id;\nconst vinculados = new Set($('GLPI · Changes del servidor').all()\n  .map(i => i.json).flat().filter(x => x && x.changes_id).map(x => Number(x.changes_id)));\nconst changes = $('GLPI · listar Changes').all().map(i => i.json).flat().filter(x => x && x.id);\nconst candidatos = changes.filter(ch => vinculados.has(Number(ch.id)));\nconst aprobado = candidatos.find(ch =>\n  (Number(ch.global_validation) === 3 || Number(ch.status) === 7) &&\n  ![6, 13, 14].includes(Number(ch.status)));\nreturn [{ json: {\n  host: c.host, hash_recibido: c.hash_recibido, hash_esperado: c.hash_esperado, chat_id: c.chat_id,\n  servidor_id: srvId || null,\n  changes_vinculados: candidatos.length,\n  change_aprobado: aprobado ? Number(aprobado.id) : null,\n  change_nombre: aprobado ? aprobado.name : null,\n} }];"
+        "jsCode": "// C2 (A.8.32): ¿existe un Change APROBADO vinculado al servidor?\n// Aprobado = validación global aceptada (3) o estado \"Aceptado\" (7), y aún\n// NO ejecutado: aplicado (5), cerrado (6), rechazado (13) y cancelado (14)\n// ya no autorizan cambios nuevos.\nconst c = $('Comparar con línea base').first().json;\nconst srv = ($('GLPI · buscar servidor en CMDB').first().json) || {};\nconst srvId = Array.isArray(srv) ? (srv[0]||{}).id : srv.id;\nconst vinculados = new Set($('GLPI · Changes del servidor').all()\n  .map(i => i.json).flat().filter(x => x && x.changes_id).map(x => Number(x.changes_id)));\nconst changes = $('GLPI · listar Changes').all().map(i => i.json).flat().filter(x => x && x.id);\nconst candidatos = changes.filter(ch => vinculados.has(Number(ch.id)));\nconst aprobado = candidatos.find(ch =>\n  (Number(ch.global_validation) === 3 || Number(ch.status) === 7) &&\n  ![5, 6, 13, 14].includes(Number(ch.status)));\nreturn [{ json: {\n  host: c.host, hash_recibido: c.hash_recibido, hash_esperado: c.hash_esperado, chat_id: c.chat_id,\n  servidor_id: srvId || null,\n  changes_vinculados: candidatos.length,\n  change_aprobado: aprobado ? Number(aprobado.id) : null,\n  change_nombre: aprobado ? aprobado.name : null,\n} }];"
       },
-      "id": "765fdf25-99d2-4777-8848-b77e7c90311d",
+      "id": "6927619d-3596-455d-b03f-ea6300e30924",
       "name": "C2 · ¿hay Change aprobado?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -275,7 +275,7 @@
         "numberOutputs": 2,
         "output": "={{ $json.change_aprobado ? 1 : 0 }}"
       },
-      "id": "4acf47ef-14bd-4182-846c-675bd7306400",
+      "id": "53abb37b-e1c5-495e-90cf-b01cb5b4bceb",
       "name": "¿Change aprobado?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -304,7 +304,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  name: '[C1][C2] Cambio no autorizado en sshd_config · ' + $json.host,\n  type: 1,\n  content: '<p><b>Incidente creado automáticamente por N8N</b> (alertas C1 y C2).</p>'\n    + '<p><b>Archivo:</b> sshd_config de ' + $json.host + '<br>'\n    + '<b>Hash SHA-256 detectado:</b> ' + $json.hash_recibido + '<br>'\n    + '<b>Hash de la línea base:</b> ' + $json.hash_esperado + '<br>'\n    + '<b>Detectado (script):</b> ' + $('Validar JSON del script').first().json.ts + '</p>'\n    + '<p><b>Controles:</b> ISO/IEC 27001 A.8.9 (gestión de la configuración), A.8.32 (gestión de cambios), A.5.26 (respuesta a incidentes).</p>'\n    + '<p><b>Acción sugerida:</b> registrar un Change, obtener la aprobación de la jefatura de TI, revertir la configuración y volver a ejecutar script/hash_sshd.sh. N8N cerrará este incidente cuando el hash regrese a la línea base.</p>',\n  items_id: $json.servidor_id ? { Computer: [ $json.servidor_id ] } : undefined,\n} }) }}"
       },
-      "id": "ebb1d7ec-941b-4260-bc07-70c55c32f807",
+      "id": "3d3a2b4a-8ff7-44c2-a76c-6d411ccdc33b",
       "name": "GLPI · crear incidente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -339,7 +339,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $json.id,\n  content: '<p><b>Verificación C2 (A.8.32 · habilitación de cambios):</b> no existe un Change aprobado vinculado a '\n    + $('C2 · ¿hay Change aprobado?').first().json.host + ' en GLPI. Changes vinculados revisados: '\n    + $('C2 · ¿hay Change aprobado?').first().json.changes_vinculados + '. Resultado: cambio NO autorizado.</p>'\n} }) }}"
       },
-      "id": "cc84e5d5-d47c-4155-8449-5a250552c56c",
+      "id": "294bd5af-a1c1-4540-910c-21ede491e388",
       "name": "GLPI · seguimiento C2",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -360,7 +360,7 @@
         "query": "=SELECT * FROM monitor.registrar_incidente_sshd('{{ $('C2 · ¿hay Change aprobado?').first().json.host }}', {{ $('GLPI · crear incidente').first().json.id }}, '{{ $('C2 · ¿hay Change aprobado?').first().json.hash_recibido }}', NULL);",
         "options": {}
       },
-      "id": "31949d3d-ae4a-40e9-b714-d94ce2d7760d",
+      "id": "ed82b9e8-3c38-4dd7-8bed-c647fe714f64",
       "name": "Registrar incidente",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -379,7 +379,7 @@
       "parameters": {
         "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst e = $('C2 · ¿hay Change aprobado?').first().json;\nconst s = $('Validar JSON del script').first().json;\nconst t = $('GLPI · crear incidente').first().json.id;\nconst comun = `Fecha: ${fecha(s.ts)}\nHost: ${e.host}\nSeveridad: CRÍTICA\nTicket GLPI: #${t} (SLA crítico 1 hora)`;\nreturn [\n  { json: { chat_id: e.chat_id, texto:\n`🚨 C1 · Cambio en configuración crítica\nTipo: C1 — sshd_config distinto de la línea base (ISO 27001 A.8.9)\n${comun}\nValor detectado: SHA-256 ${e.hash_recibido}\nLínea base: ${e.hash_esperado}\nAcción sugerida: revisar srv01/conf/sshd_config y, si no es legítimo, revertirlo bajo un Change aprobado.` } },\n  { json: { chat_id: e.chat_id, texto:\n`⛔ C2 · Cambio sin ticket aprobado\nTipo: C2 — cambio sin Change aprobado en GLPI (ISO 27001 A.8.32)\n${comun}\nValor detectado: 0 Changes aprobados vinculados a ${e.host} (revisados: ${e.changes_vinculados})\nAcción sugerida: crear el Change en GLPI, pedir aprobación a aprobador.ti, revertir y volver a ejecutar script/hash_sshd.sh.` } },\n];"
       },
-      "id": "782caea9-81b4-48c3-9b7b-38df302b1aa3",
+      "id": "916b9c2a-8ead-4e54-bf1e-ffa02880570f",
       "name": "Alertas C1 y C2",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -392,7 +392,7 @@
       "parameters": {
         "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst e = $json;\nconst s = $('Validar JSON del script').first().json;\nreturn [{ json: { chat_id: e.chat_id, texto:\n`⚠️ C1 · Cambio en configuración crítica (autorizado)\nTipo: C1 — sshd_config distinto de la línea base (ISO 27001 A.8.9)\nFecha: ${fecha(s.ts)}\nHost: ${e.host}\nValor detectado: SHA-256 ${e.hash_recibido}\nSeveridad: INFORMATIVA\nTicket GLPI: Change #${e.change_aprobado} aprobado (${e.change_nombre})\nAcción sugerida: al cerrar el Change, aceptar el nuevo hash como línea base:\nSELECT monitor.aceptar_hash_sshd('${e.host}', '${e.hash_recibido}', 'Change #${e.change_aprobado}');` } }];"
       },
-      "id": "f2b418aa-0348-431f-930a-ca208b97f508",
+      "id": "d8d6daca-08f0-4953-8f15-e60fae42eb89",
       "name": "Alerta C1 (cambio autorizado)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -418,7 +418,7 @@
           ]
         }
       },
-      "id": "ca5a8cbc-a809-449c-918c-ba9da5354c91",
+      "id": "2da925fd-b214-44d4-bd3a-06acacb3a19a",
       "name": "GLPI · cerrar sesión",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -442,7 +442,7 @@
         "genericAuthType": "httpCustomAuth",
         "options": {}
       },
-      "id": "4ad1eb68-265b-48e8-9d25-f2652edda654",
+      "id": "259a3631-6068-46c9-9f58-de93802eca4f",
       "name": "GLPI · iniciar sesión (cierre)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -487,7 +487,7 @@
           ]
         }
       },
-      "id": "85a39828-ba88-4f9a-aa87-8c7e4bcdc46c",
+      "id": "53c9873b-e678-41c9-9333-7ebfd7623272",
       "name": "GLPI · servidor (cierre)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -522,7 +522,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $('Comparar con línea base').first().json.ticket_abierto,\n  content: '<p><b>Verificación automática (N8N):</b> el hash SHA-256 de sshd_config volvió a la línea base ('\n    + $('Comparar con línea base').first().json.hash_recibido + ') a las '\n    + $('Validar JSON del script').first().json.ts + '. Se procede al cierre automático.</p>'\n} }) }}"
       },
-      "id": "ce2b9c36-066d-4589-8970-e5c036e9d877",
+      "id": "8daa9052-5936-4977-b033-b6f7374b1e4b",
       "name": "GLPI · seguimiento hash restaurado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -557,7 +557,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $('Comparar con línea base').first().json.ticket_abierto,\n  content: '<p>Configuración revertida a la línea base mediante el Change aprobado. Hash verificado por script/hash_sshd.sh. Cierre automático por N8N.</p>'\n} }) }}"
       },
-      "id": "cb2ca8b3-7573-45ec-bc32-7150e145935a",
+      "id": "04a04f68-095e-4e0b-8181-197620fdf62e",
       "name": "GLPI · solución",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -592,7 +592,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: { status: 6 } }) }}"
       },
-      "id": "43296798-562e-4b76-84fd-cc758bd7dca9",
+      "id": "6a54cb4a-9b01-4e0a-8165-1bac2d2c203a",
       "name": "GLPI · cerrar incidente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -627,7 +627,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  name: 'Causa raíz: cambio no autorizado en sshd_config (incidente #' + $('Comparar con línea base').first().json.ticket_abierto + ')',\n  content: '<p>Problema registrado automáticamente por N8N al cerrar el incidente #'\n    + $('Comparar con línea base').first().json.ticket_abierto + '. El equipo de TI debe completar el análisis.</p>',\n  symptomcontent: '<p>El hash SHA-256 de sshd_config de ' + $('Comparar con línea base').first().json.host\n    + ' difirió de la línea base (alertas C1 y C2) sin un Change aprobado.</p>',\n  causecontent: '<p>Modificación manual de /etc/ssh/sshd_config (PermitRootLogin) realizada fuera del proceso de habilitación de cambios: no existía un Change aprobado (ISO 27001 A.8.32).</p>',\n  impactcontent: '<p>Exposición del servicio SSH a inicio de sesión de root mientras el cambio estuvo activo. Sin evidencia de acceso indebido.</p>',\n  urgency: 4, impact: 4,\n  items_id: { Computer: [ $('GLPI · servidor (cierre)').first().json[0]?.id ?? $('GLPI · servidor (cierre)').first().json.id ] },\n} }) }}"
       },
-      "id": "c9b2987c-f9cf-492c-9f22-0394d7a461df",
+      "id": "b5248114-1cea-476c-ab33-5ca1137d1402",
       "name": "GLPI · registrar problema",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -662,7 +662,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: { problems_id: $('GLPI · registrar problema').first().json.id, tickets_id: $('Comparar con línea base').first().json.ticket_abierto } }) }}"
       },
-      "id": "5e5b0bb4-1246-4961-9333-ab11d953b058",
+      "id": "37919cc8-4d4f-4232-9a58-ca37734fe1f7",
       "name": "GLPI · vincular problema al incidente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -683,7 +683,7 @@
         "query": "=SELECT * FROM monitor.cerrar_incidente_sshd({{ $('Comparar con línea base').first().json.ticket_abierto }}, {{ $('GLPI · registrar problema').first().json.id }});",
         "options": {}
       },
-      "id": "cc747002-32f8-43dd-957b-12354798f022",
+      "id": "d17181d5-9a67-4c19-a685-91d891f7110e",
       "name": "Marcar cierre (PostgreSQL)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -702,7 +702,7 @@
       "parameters": {
         "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst r = $json;\nconst p = $('GLPI · registrar problema').first().json.id;\nreturn [{ json: { chat_id: r.chat_id, texto:\n`✅ Incidente cerrado automáticamente\nFecha: ${fecha(r.cerrado_en)}\nHost: ${$('Comparar con línea base').first().json.host}\nValor detectado: hash de sshd_config = línea base\nTicket GLPI: #${r.ticket_id} cerrado en ${r.minutos} min (${r.dentro_sla ? 'dentro' : 'FUERA'} del SLA de 1 h)\nProblema GLPI: #${p} (causa raíz registrada)` } }];"
       },
-      "id": "de2592fd-a54c-477c-aefb-5c292bd5cca2",
+      "id": "0bb20d11-6da8-4685-bb53-a172b424e287",
       "name": "Mensaje de cierre",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -728,7 +728,7 @@
           ]
         }
       },
-      "id": "88232190-b3ac-4545-b2cd-4e6d66b1c7ab",
+      "id": "0c0d78ec-60e2-4ce1-ac4f-72dd1e850999",
       "name": "GLPI · cerrar sesión (cierre)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -755,7 +755,7 @@
           ]
         }
       },
-      "id": "af12b2b4-4c3e-45a6-a7fd-0971011e6872",
+      "id": "54a228c8-e1f4-47b2-bcd0-cc5dd0558c6e",
       "name": "Cada 5 minutos (C3)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -770,7 +770,7 @@
         "query": "SELECT * FROM monitor.incidentes_sshd_vencidos();",
         "options": {}
       },
-      "id": "620545d3-3396-4fe9-a045-3562b2d6e130",
+      "id": "230f0218-8557-4f91-9cb0-f0bf030562d4",
       "name": "Incidentes vencidos (PostgreSQL)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -793,7 +793,7 @@
         "genericAuthType": "httpCustomAuth",
         "options": {}
       },
-      "id": "4632222d-5e0b-4f18-a285-e14f95321a12",
+      "id": "5fa9472b-bcb4-441f-80f3-65c335e04ba8",
       "name": "GLPI · iniciar sesión (C3)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -813,7 +813,7 @@
       "parameters": {
         "jsCode": "// Un ítem por incidente vencido, con la sesión de GLPI ya abierta\nreturn $('Incidentes vencidos (PostgreSQL)').all().map(i => ({ json: i.json }));"
       },
-      "id": "ff83093b-9588-41ee-b9fa-c883faccccdc",
+      "id": "e8effe75-81f6-4179-93b4-3486b9762cf9",
       "name": "Un ítem por incidente",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -839,7 +839,7 @@
           ]
         }
       },
-      "id": "efe161cd-0cc9-4522-9f02-00821a379ec2",
+      "id": "be4b43f5-2d3b-45b9-971c-680889f02c88",
       "name": "GLPI · estado del ticket",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -858,7 +858,7 @@
       "parameters": {
         "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\n// Solo alerta si el ticket sigue abierto en GLPI (estado < 5)\nconst vencidos = $('Incidentes vencidos (PostgreSQL)').all().map(i => i.json);\nconst out = [];\nfor (const [idx, item] of $input.all().entries()) {\n  const t = item.json;\n  const v = vencidos[idx];\n  if (!t || !v || Number(t.status) >= 5) continue;\n  out.push({ json: { ticket_id: v.ticket_id, chat_id: v.chat_id, texto:\n`⏰ C3 · SLA vencido\nTipo: C3 — incidente crítico abierto más de ${v.umbral} min (ISO 27001 A.5.26 · ITIL SLA)\nFecha: ${fecha()}\nHost: ${v.host}\nValor detectado: abierto desde ${fecha(v.abierto_en)} (${v.minutos} min); vencimiento GLPI: ${t.time_to_resolve || 'n/d'}\nSeveridad: CRÍTICA\nTicket GLPI: #${v.ticket_id}\nAcción sugerida: escalar a la jefatura de TI, aprobar el Change y revertir sshd_config de inmediato.` } });\n}\nreturn out;"
       },
-      "id": "1d8057a5-6a99-4fc3-a7da-e729d9f0ab16",
+      "id": "136a6921-92b9-482d-970f-3f03b236973e",
       "name": "C3 · SLA vencido",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -887,7 +887,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $json.ticket_id,\n  content: '<p><b>C3 (A.5.26 · ITIL SLA):</b> el incidente crítico superó el umbral sin cerrarse. Alerta enviada a Telegram y escalado a la jefatura de TI.</p>'\n} }) }}"
       },
-      "id": "7f9d044f-3a77-4273-aaea-1d52859f1a62",
+      "id": "28fa6920-5981-422f-aa6e-3d8cfbcfb4ec",
       "name": "GLPI · seguimiento C3",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -908,7 +908,7 @@
         "query": "=SELECT monitor.marcar_c3_sshd({{ $('C3 · SLA vencido').item.json.ticket_id }});",
         "options": {}
       },
-      "id": "860df8d4-e038-4492-9436-963aab39e6c5",
+      "id": "cd368566-8622-4fc7-b2b1-815f7f39072f",
       "name": "Marcar C3 enviada",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -940,7 +940,7 @@
           ]
         }
       },
-      "id": "029fbe74-f096-459e-be8b-05428a522e7a",
+      "id": "dc6da9eb-c993-4247-a9e6-41685ae1d6c5",
       "name": "GLPI · cerrar sesión (C3)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -965,7 +965,7 @@
           "appendAttribution": false
         }
       },
-      "id": "007bec3a-7976-4d76-b707-751295086ab7",
+      "id": "0c46e0fb-04ef-4153-bd84-063355ad0fb8",
       "name": "Enviar C3 a Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

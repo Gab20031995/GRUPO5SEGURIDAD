@@ -151,8 +151,9 @@ Acción: ninguna. Desde ahora cualquier cambio dispara C1.` } }];
 
 EVALUAR_C2 = r"""
 // C2 (A.8.32): ¿existe un Change APROBADO vinculado al servidor?
-// Aprobado = validación global aceptada (3) o estado "Aceptado" (7),
-// y que no esté cerrado (6), rechazado (13) ni cancelado (14).
+// Aprobado = validación global aceptada (3) o estado "Aceptado" (7), y aún
+// NO ejecutado: aplicado (5), cerrado (6), rechazado (13) y cancelado (14)
+// ya no autorizan cambios nuevos.
 const c = $('Comparar con línea base').first().json;
 const srv = ($('GLPI · buscar servidor en CMDB').first().json) || {};
 const srvId = Array.isArray(srv) ? (srv[0]||{}).id : srv.id;
@@ -162,7 +163,7 @@ const changes = $('GLPI · listar Changes').all().map(i => i.json).flat().filter
 const candidatos = changes.filter(ch => vinculados.has(Number(ch.id)));
 const aprobado = candidatos.find(ch =>
   (Number(ch.global_validation) === 3 || Number(ch.status) === 7) &&
-  ![6, 13, 14].includes(Number(ch.status)));
+  ![5, 6, 13, 14].includes(Number(ch.status)));
 return [{ json: {
   host: c.host, hash_recibido: c.hash_recibido, hash_esperado: c.hash_esperado, chat_id: c.chat_id,
   servidor_id: srvId || null,

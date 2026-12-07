@@ -11,6 +11,7 @@ Regla de oro del docente: *si no se puede mostrar en la pantalla de GLPI, no cue
 - [ ] `srv01/conf/sshd_config` limpio: `git status srv01` sin cambios.
 - [ ] Línea base registrada (`./script/hash_sshd.sh` → mensaje "Línea base registrada").
 - [ ] No hay incidentes de sshd abiertos de ensayos: en GLPI, cerrar los de prueba.
+- [ ] **No queda ningún Change aprobado sin ejecutar** vinculado a nutrianimales-srv01: los de los ensayos deben estar en estado *Aplicado* o *Cerrado*. Si queda uno aprobado, N8N interpreta el cambio de la demo como autorizado y solo envía una C1 informativa (no crea incidente ni C2).
 - [ ] Umbral de C3 bajado a 2 min **solo si** se va a mostrar C3 en vivo (ver paso 11).
 - [ ] Telegram abierto en la pantalla compartida; GLPI en `https://localhost:8445` con `grupo5`; otra pestaña privada con `aprobador.ti`.
 - [ ] Reloj visible (las capturas deben mostrar la hora).
