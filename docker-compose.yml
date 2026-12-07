@@ -163,7 +163,7 @@ services:
       - no-new-privileges:true
 
   glpi:
-    image: glpi/glpi:${GLPI_VERSION:-latest}
+    image: glpi/glpi:${GLPI_VERSION:-11.0.14}
     container_name: nutri_glpi
     restart: unless-stopped
     depends_on:
@@ -179,6 +179,7 @@ services:
       TZ: America/Costa_Rica
     volumes:
       - glpi_data:/var/glpi
+      - ./glpi/bootstrap:/opt/bootstrap:ro   # glpi_bootstrap.php (configuración inicial)
     networks:
       nutrianimales-net:
         ipv4_address: 172.28.0.50
