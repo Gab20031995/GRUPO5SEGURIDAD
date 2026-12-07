@@ -12,6 +12,12 @@ Cada respuesta se registra aquí con un commit `docs(decisiones): ...`.
 | D3 | ¿Qué `sshd_config` se monitorea? | Contenedor SSH dedicado `nutrianimales-srv01` (`srv01/`), config en `srv01/conf/sshd_config` | 2026-11-30 |
 | D5 | ¿Dónde se guarda la línea base del hash? | Como dice el README del P-I: en PostgreSQL, esquema `monitor` (`monitor.hash_sshd`, patrón de `hash_archivos`). Los secretos siguen en `.env` | 2026-11-30 |
 | D12 | Integrantes | Malena, Guadalupe, Gabriel, Fabián y Guillermo. Reparto por requerimiento: pendiente | 2026-11-30 |
+| D4 | Versión de GLPI | 11.0.14 fijada en `GLPI_VERSION` (probada de punta a punta) | 2026-12-07 |
+| D6 | ¿Cómo sabe N8N que un Change aprobado cubre el cambio? | Change **vinculado al activo** nutrianimales-srv01 con validación aceptada (3) o estado Aceptado (7), no cerrado/rechazado/cancelado. Con Change aprobado: C1 informativa sin incidente | 2026-12-07 |
+| D7 | ¿Cómo se dispara C3? | Schedule cada 5 min en el mismo flujo; umbral en `monitor.config` (`c3_umbral_minutos`, 60; se baja para la demo) | 2026-12-07 |
+| D8 | Telegram | Se reusan el bot y la credencial del Proyecto I | 2026-12-07 |
+| D11 | Documentos | Generados desde `docs/fuente/generar_docs.js` (.docx) y un script de openpyxl (.xlsx); campos `[COMPLETAR]` para datos reales | 2026-12-07 |
+| D13 | Flujo de N8N | Generado con `n8n/generar_flujo_glpi.py`; se exporta también como `n8n_workflow.json` | 2026-12-07 |
 
 ## Aplicado en la rama (revisar)
 
@@ -19,6 +25,7 @@ Cada respuesta se registra aquí con un commit `docs(decisiones): ...`.
 |---|---|---|
 | Red | `glpi` y `glpi-db` en `nutrianimales-net` (interna), IPs .50/.51, sin puertos | Mismo hardening #3/#4 del P-I |
 | Acceso | GLPI en `https://localhost:8445/` por Nginx | La CSP estricta de 8443 rompe GLPI; servidor propio con headers propios |
+| Clasificación | Regla de GLPI: título con sshd_config O categoría Configuración SSH → categoría, SLA crítico y prioridad mayor | N8N no necesita IDs internos de GLPI |
 | Volúmenes | Volúmenes con nombre (`glpi_data`, `glpi_db`) en lugar de `./data` | Las imágenes corren como www-data/mysql; evita problemas de permisos |
 | Webhook | `script/hash_sshd.sh` usa HTTPS + `X-Webhook-Token` | Igual que `host-monitor/monitor_host.sh` |
 | Ruta | `script/` (singular) además de `scripts/` del P-I | Es la ruta exacta que pide el enunciado: `script/hash_sshd.sh` |
@@ -29,14 +36,8 @@ Cada respuesta se registra aquí con un commit `docs(decisiones): ...`.
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D4 | Versión de GLPI | 11.0.x · 10.0.x | Fijar `GLPI_VERSION` a la 11.0.x vigente en la semana 1 |
-| D6 | ¿Cómo sabe N8N que un Change aprobado cubre este cambio? | Categoría + activo vinculado · palabra clave en el título · ventana de tiempo | Change aprobado, vinculado al activo `nutrianimales-srv01`, categoría "Configuración SSH" |
-| D7 | ¿Cómo se dispara C3? | Schedule en el mismo workflow · workflow aparte | Schedule cada 5 min en el mismo `n8n_workflow.json` |
-| D8 | Telegram | Reusar bot y credencial "Telegram Bot NutriAnimales" del P-I · bot nuevo | Reusar |
 | D10 | Ramas | Todo en `proyecto-ii` y merge al final · rama por requerimiento | `proyecto-ii` como base; ramas cortas por requerimiento si trabajan en paralelo |
-| D11 | Documentos .docx/.xlsx | Fuente en Markdown y exportar al final · editar Office directo | Markdown + exportar |
 | D12b | ¿Quién es responsable de cada requerimiento? | Ver propuesta abajo | Un responsable por requerimiento |
-| D13 | ¿Cómo se construye el flujo de N8N? | Generado con Python como en el P-I (`generar_flujos.py`) · armado a mano en el editor y exportado | Generado: reproducible y con diff legible; se exporta también como `n8n_workflow.json` |
 
 ## Propuesta de reparto (D12b, para discutir)
 
