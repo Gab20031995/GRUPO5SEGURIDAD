@@ -32,6 +32,7 @@ problema con causa raíz. **C3** (A.5.26) avisa si el incidente supera 1 hora.
 | SGSI | `docs/01_documento_base.docx`, `02_politica_cambios.docx`, `03_registro_riesgos.xlsx`, `04_SoA.xlsx`, `05_informe_auditoria.docx` |
 | Informe técnico | `informe/Informe_Tecnico_Proyecto_II.docx` |
 | Guion de la exposición | `docs/proyecto2/guion_exposicion.md` |
+| Despliegue en GCP (acceso, túnel, contraseñas, demo) | [`docs/proyecto2/despliegue_gcp.md`](docs/proyecto2/despliegue_gcp.md) |
 
 ### Instalación (macOS, Linux o Windows + WSL2)
 
