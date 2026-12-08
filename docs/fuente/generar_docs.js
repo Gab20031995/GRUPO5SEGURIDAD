@@ -11,7 +11,7 @@ const path = require('path');
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType,
   AlignmentType, HeadingLevel, ShadingType, BorderStyle, LevelFormat, PageBreak,
-  Header, Footer, PageNumber, TableOfContents,
+  Header, Footer, PageNumber, TableOfContents, ImageRun,
 } = require('docx');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
@@ -48,6 +48,20 @@ const CAPTURA = (t) => new Paragraph({
             left: { style: BorderStyle.DASHED, size: 6, color: '7F7F7F', space: 8 }, right: { style: BorderStyle.DASHED, size: 6, color: '7F7F7F', space: 8 } },
   alignment: AlignmentType.CENTER, spacing: { before: 120, after: 200 },
 });
+// Captura ya tomada: imagen de evidencias_p2/ + pie numerado. Uso: ...FIG('archivo.png', 'texto')
+let nFig = 0;
+const FIG = (archivo, pie) => {
+  const data = fs.readFileSync(path.join(RAIZ, 'evidencias_p2', archivo));
+  const w = data.readUInt32BE(16), h = data.readUInt32BE(20); // encabezado PNG
+  const ancho = 620;
+  return [
+    new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 160, after: 60 },
+      children: [new ImageRun({ type: 'png', data, transformation: { width: ancho, height: Math.round(ancho * h / w) },
+        altText: { name: archivo, title: pie, description: pie } })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 },
+      children: [new TextRun({ text: `Figura ${++nFig}. ${pie}`, italics: true, size: 18, color: '595959' })] }),
+  ];
+};
 const CODE = (t) => t.split('\n').map((l) => new Paragraph({
   children: [new TextRun({ text: l || ' ', font: 'Consolas', size: 17 })],
   shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F2F2F2' }, spacing: { after: 0 },
@@ -357,7 +371,7 @@ Equipo TI --HTTPS--> Nginx :8445 --> GLPI (interfaz)`),
     ['A.8.9', 'Gestión de la configuración', SOA[2][2], 'Línea base SHA-256 de sshd_config y detección de cambios (alerta C1).'],
     ['A.8.32', 'Gestión de cambios', SOA[3][2], 'Change aprobado antes de modificar la configuración; verificación automática (alerta C2).'],
   ], [900, 1900, 3280, 3280]),
-  CAPTURA('control reflejado en GLPI: activo nutrianimales-srv01 con la pestaña Virtualización (A.5.9) o el Change con la pestaña Aprobaciones (A.8.32)'),
+  ...FIG('20261207-1801_cmdb_virtualizacion.png', 'Control A.5.9 en GLPI: nutrianimales-srv01 con sus 7 contenedores (pestaña Virtualización)'),
 
   // 5. ITIL
   BR(),
@@ -372,12 +386,14 @@ Equipo TI --HTTPS--> Nginx :8445 --> GLPI (interfaz)`),
   ], [2200, 4700, 2460]),
   H2('5.1 API REST'),
   P('La API REST está activa con un cliente de API propio ("N8N NutriAnimales") limitado a la red Docker 172.28.0.0/16 y con App-Token, y un usuario de servicio (n8n-svc, perfil Technician) con token personal y permisos sobre Ticket, Change y Problem. Los tokens se guardan en .env (no versionado) y en la credencial "GLPI API NutriAnimales" de N8N; GLPI los almacena cifrados.'),
-  CAPTURA('Configuración › General › API (API activa) y cliente de API "N8N NutriAnimales"'),
-  CAPTURA('CMDB: activo nutrianimales-srv01 con pestañas Virtualización y Appliances'),
-  CAPTURA('SLM NutriAnimales con el SLA crítico de 1 hora'),
-  CAPTURA('Incidente automático con la pestaña SLA'),
-  CAPTURA('Problema con causa raíz y pestaña de vinculación al incidente'),
-  CAPTURA('Change aprobado: pestaña Aprobaciones (aprobador y fecha), plan de reversión y estado'),
+  ...FIG('20261207-1803_api_cliente_n8n.png', 'API REST activa y cliente de API "N8N NutriAnimales"'),
+  ...FIG('20261207-1801_cmdb_appliances.png', 'CMDB: nutrianimales-srv01 vinculado al appliance Stack Docker NutriAnimales (contenedores en la Figura 1)'),
+  ...FIG('20261207-1801_slm_sla_critico_1h.png', 'SLM NutriAnimales: SLA crítico de 1 hora y SLA de las demás severidades'),
+  ...FIG('20261207-1803_incidente1_sla.png', 'Incidente #1 creado por N8N, con el SLA crítico de 1 hora asignado (Service levels)'),
+  ...FIG('20261207-1804_problema1_causa_raiz.png', 'Problema #1: impacto, causa raíz y síntomas'),
+  ...FIG('20261207-1802_problema1_incidente_vinculado.png', 'Problema #1 vinculado al incidente #1'),
+  ...FIG('20261207-1802_change1_aprobaciones.png', 'Change #1: aprobación concedida por la Jefatura de TI'),
+  ...FIG('20261207-1804_change1_plan_reversion.png', 'Change #1: plan de despliegue, plan de reversión (Backup plan) y lista de verificación'),
 
   // 6. Automatización
   BR(),
@@ -424,12 +440,14 @@ Equipo TI --HTTPS--> Nginx :8445 --> GLPI (interfaz)`),
     ['Tiempo de aprobación del Change', '1 min 50 s desde la apertura del incidente (1 s entre solicitud y aprobación)'],
     ['Tiempo total del incidente (apertura → cierre automático)', '6,1 min · SLA 60 min · dentro'],
   ], [5600, 3760]),
-  CAPTURA('paso 1: hash inicial y CMDB'), CAPTURA('paso 2: git diff de sshd_config con PermitRootLogin yes'),
-  CAPTURA('paso 3: alertas C1 y C2 y el incidente en GLPI'), CAPTURA('paso 4: Change aprobado y script con el hash recuperado'),
-  CAPTURA('paso 5: incidente cerrado (línea de tiempo con creación, aprobación, reversión y cierre) y problema registrado'),
+  CAPTURA('paso 1: salida del script o mensaje con el hash inicial (la CMDB está en la Figura 1)'), CAPTURA('paso 2: git diff de sshd_config con PermitRootLogin yes'),
+  ...FIG('20261207-1800_caso-paso3_incidente1.png', 'Paso 3: incidente #1 con el hash detectado y la verificación C2 (alertas de Telegram en la sección 6.3)'), ...FIG('20261207-1800_caso-paso4_change1_aplicado.png', 'Paso 4: Change #1 aprobado y en estado Aplicado (Applied)'),
+  CAPTURA('paso 4: salida del script con el hash recuperado'),
+  ...FIG('20261207-1804_caso-paso5_historial_incidente1.png', 'Paso 5: historial del incidente #1 con el Change vinculado, el cierre hecho por N8N y el problema registrado'),
   H2('7.2 Auditoría interna'),
   P('El ciclo se auditó contra la política de cambios y la SoA (docs/05_informe_auditoria.docx). Se registraron en GLPI, en la categoría Auditoría interna, dos no conformidades con su acción correctiva: **NC-01** (Problema #2), cambio de configuración ejecutado sin Change aprobado (A.8.32), y **NC-02** (Problema #3), análisis de causa raíz sin validación humana (A.5.26 / 10.2).'),
-  CAPTURA('las 2 no conformidades registradas en GLPI con su acción correctiva'),
+  ...FIG('20261207-1804_auditoria_nc01.png', 'NC-01 (Problema #2) con su acción correctiva'),
+  ...FIG('20261207-1804_auditoria_nc02.png', 'NC-02 (Problema #3) con su acción correctiva'),
   H2('7.3 Conclusiones'),
   LI('GLPI pasó a ser la herramienta central: cada evento detectado queda como un incidente con SLA, vinculado al activo de la CMDB, con historial completo y problema asociado.'),
   LI('La automatización une la detección (hash), la decisión (Change aprobado o no), la gestión (GLPI) y la notificación (Telegram) sin intervención manual; la intervención humana se concentra en aprobar el cambio y revertir.'),
