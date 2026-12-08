@@ -1,0 +1,35 @@
+# =====================================================================
+#  sshd_config — LÍNEA BASE de nutrianimales-srv01 (Proyecto II)
+#  Cualquier cambio a este archivo altera su SHA-256 y dispara C1, y C2
+#  si no existe un Change aprobado en GLPI. Política: docs/02_politica_cambios
+# =====================================================================
+Port 22
+AddressFamily inet
+ListenAddress 0.0.0.0
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+
+# --- Autenticación (hardening) ---
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+PermitEmptyPasswords no
+MaxAuthTries 3
+LoginGraceTime 30
+AllowUsers soporte
+
+# --- Sesión ---
+X11Forwarding no
+AllowTcpForwarding no
+PermitTunnel no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+# --- Registro ---
+LogLevel VERBOSE
+SyslogFacility AUTH
+
+Subsystem sftp internal-sftp

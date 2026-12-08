@@ -1,0 +1,1395 @@
+{
+  "name": "NutriAnimales · Proyecto II · sshd_config → GLPI → Telegram (C1, C2, C3)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hash-sshd",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "eab2a2cd-c3f1-4797-8991-8c6238a05d8f",
+      "name": "Webhook hash sshd_config",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cred-webhook",
+          "name": "Token Webhook Host"
+        }
+      },
+      "webhookId": "4eec9e6a-d030-4386-8d41-ae3f22b82e7b"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Formato del enunciado: {\"hash_sshd\":\"<sha256>\",\"timestamp\":\"...Z\",\"host\":\"...\"}\n// Solo pasan valores con forma estricta: así se pueden usar en SQL sin riesgo.\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || {};\n  const hash = String(b.hash_sshd || '').toLowerCase();\n  const host = String(b.host || '');\n  const ts = String(b.timestamp || '');\n  if (!/^[0-9a-f]{64}$/.test(hash)) continue;\n  if (!/^[A-Za-z0-9._-]{1,63}$/.test(host)) continue;\n  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/.test(ts)) continue;\n  out.push({ json: { hash, host, ts } });\n}\nreturn out;"
+      },
+      "id": "22f4b95d-f7b9-4780-8fcb-ca339534426b",
+      "name": "Validar JSON del script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT * FROM monitor.comparar_hash_sshd('{{ $json.host }}', '{{ $json.hash }}', '{{ $json.ts }}'::timestamptz);",
+        "options": {}
+      },
+      "id": "aea648bf-0b9a-4c4e-a1db-61d95f93836e",
+      "name": "Comparar con línea base",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cred-pg-monitor",
+          "name": "PG Monitor (monitor_n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 4,
+        "output": "={{ $json.estado === 'BASELINE_REGISTRADA' ? 0 : ($json.estado === 'DISTINTO' && $json.primera_deteccion && !$json.ticket_abierto) ? 1 : ($json.estado === 'IGUAL' && $json.ticket_abierto) ? 2 : 3 }}"
+      },
+      "id": "7f2c5021-2f8b-4cb0-9a4f-4f30a3704567",
+      "name": "¿Qué ocurrió?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "8de1f4ab-a670-46bf-a896-a9b3f9440f7e",
+      "name": "Enviar a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2860,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram Bot NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst c = $json;\nconst s = $('Validar JSON del script').first().json;\nreturn [{ json: { chat_id: c.chat_id, texto:\n`ℹ️ Línea base registrada · sshd_config\nFecha: ${fecha(s.ts)}\nHost: ${c.host}\nHash SHA-256: ${c.hash_esperado}\nControl: ISO 27001 A.8.9 (gestión de la configuración)\nAcción: ninguna. Desde ahora cualquier cambio dispara C1.` } }];"
+      },
+      "id": "712c22dc-95f8-4f60-b228-18efc1c9be62",
+      "name": "Mensaje línea base",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/initSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "167fd8e7-8c85-412a-b77a-b00fd74911f9",
+      "name": "GLPI · iniciar sesión",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        300
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/Computer",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "searchText[name]",
+              "value": "=^{{ $('Comparar con línea base').first().json.host }}$"
+            },
+            {
+              "name": "range",
+              "value": "0-1"
+            }
+          ]
+        }
+      },
+      "id": "2dc3e8d7-863e-4dc3-a7b4-a3f94499ccca",
+      "name": "GLPI · buscar servidor en CMDB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        300
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/Computer/{{ $json[0]?.id ?? $json.id ?? 0 }}/Change_Item",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "9adbb3de-8f95-4d4c-8e31-3546933fb902",
+      "name": "GLPI · Changes del servidor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/Change",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "range",
+              "value": "0-999"
+            }
+          ]
+        }
+      },
+      "id": "21844dce-406f-4674-a9a1-d8f3ed925c2f",
+      "name": "GLPI · listar Changes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        300
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// C2 (A.8.32): ¿existe un Change APROBADO vinculado al servidor?\n// Aprobado = validación global aceptada (3) o estado \"Aceptado\" (7), y aún\n// NO ejecutado: aplicado (5), cerrado (6), rechazado (13) y cancelado (14)\n// ya no autorizan cambios nuevos.\nconst c = $('Comparar con línea base').first().json;\nconst srv = ($('GLPI · buscar servidor en CMDB').first().json) || {};\nconst srvId = Array.isArray(srv) ? (srv[0]||{}).id : srv.id;\nconst vinculados = new Set($('GLPI · Changes del servidor').all()\n  .map(i => i.json).flat().filter(x => x && x.changes_id).map(x => Number(x.changes_id)));\nconst changes = $('GLPI · listar Changes').all().map(i => i.json).flat().filter(x => x && x.id);\nconst candidatos = changes.filter(ch => vinculados.has(Number(ch.id)));\nconst aprobado = candidatos.find(ch =>\n  (Number(ch.global_validation) === 3 || Number(ch.status) === 7) &&\n  ![5, 6, 13, 14].includes(Number(ch.status)));\nreturn [{ json: {\n  host: c.host, hash_recibido: c.hash_recibido, hash_esperado: c.hash_esperado, chat_id: c.chat_id,\n  servidor_id: srvId || null,\n  changes_vinculados: candidatos.length,\n  change_aprobado: aprobado ? Number(aprobado.id) : null,\n  change_nombre: aprobado ? aprobado.name : null,\n} }];"
+      },
+      "id": "6927619d-3596-455d-b03f-ea6300e30924",
+      "name": "C2 · ¿hay Change aprobado?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.change_aprobado ? 1 : 0 }}"
+      },
+      "id": "53abb37b-e1c5-495e-90cf-b01cb5b4bceb",
+      "name": "¿Change aprobado?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Ticket",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  name: '[C1][C2] Cambio no autorizado en sshd_config · ' + $json.host,\n  type: 1,\n  content: '<p><b>Incidente creado automáticamente por N8N</b> (alertas C1 y C2).</p>'\n    + '<p><b>Archivo:</b> sshd_config de ' + $json.host + '<br>'\n    + '<b>Hash SHA-256 detectado:</b> ' + $json.hash_recibido + '<br>'\n    + '<b>Hash de la línea base:</b> ' + $json.hash_esperado + '<br>'\n    + '<b>Detectado (script):</b> ' + $('Validar JSON del script').first().json.ts + '</p>'\n    + '<p><b>Controles:</b> ISO/IEC 27001 A.8.9 (gestión de la configuración), A.8.32 (gestión de cambios), A.5.26 (respuesta a incidentes).</p>'\n    + '<p><b>Acción sugerida:</b> registrar un Change, obtener la aprobación de la jefatura de TI, revertir la configuración y volver a ejecutar script/hash_sshd.sh. N8N cerrará este incidente cuando el hash regrese a la línea base.</p>',\n  items_id: $json.servidor_id ? { Computer: [ $json.servidor_id ] } : undefined,\n} }) }}"
+      },
+      "id": "3d3a2b4a-8ff7-44c2-a76c-6d411ccdc33b",
+      "name": "GLPI · crear incidente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2220,
+        220
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $json.id }}/ITILFollowup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $json.id,\n  content: '<p><b>Verificación C2 (A.8.32 · habilitación de cambios):</b> no existe un Change aprobado vinculado a '\n    + $('C2 · ¿hay Change aprobado?').first().json.host + ' en GLPI. Changes vinculados revisados: '\n    + $('C2 · ¿hay Change aprobado?').first().json.changes_vinculados + '. Resultado: cambio NO autorizado.</p>'\n} }) }}"
+      },
+      "id": "294bd5af-a1c1-4540-910c-21ede491e388",
+      "name": "GLPI · seguimiento C2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        220
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT * FROM monitor.registrar_incidente_sshd('{{ $('C2 · ¿hay Change aprobado?').first().json.host }}', {{ $('GLPI · crear incidente').first().json.id }}, '{{ $('C2 · ¿hay Change aprobado?').first().json.hash_recibido }}', NULL);",
+        "options": {}
+      },
+      "id": "ed82b9e8-3c38-4dd7-8bed-c647fe714f64",
+      "name": "Registrar incidente",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2660,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cred-pg-monitor",
+          "name": "PG Monitor (monitor_n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst e = $('C2 · ¿hay Change aprobado?').first().json;\nconst s = $('Validar JSON del script').first().json;\nconst t = $('GLPI · crear incidente').first().json.id;\nconst comun = `Fecha: ${fecha(s.ts)}\nHost: ${e.host}\nSeveridad: CRÍTICA\nTicket GLPI: #${t} (SLA crítico 1 hora)`;\nreturn [\n  { json: { chat_id: e.chat_id, texto:\n`🚨 C1 · Cambio en configuración crítica\nTipo: C1 — sshd_config distinto de la línea base (ISO 27001 A.8.9)\n${comun}\nValor detectado: SHA-256 ${e.hash_recibido}\nLínea base: ${e.hash_esperado}\nAcción sugerida: revisar srv01/conf/sshd_config y, si no es legítimo, revertirlo bajo un Change aprobado.` } },\n  { json: { chat_id: e.chat_id, texto:\n`⛔ C2 · Cambio sin ticket aprobado\nTipo: C2 — cambio sin Change aprobado en GLPI (ISO 27001 A.8.32)\n${comun}\nValor detectado: 0 Changes aprobados vinculados a ${e.host} (revisados: ${e.changes_vinculados})\nAcción sugerida: crear el Change en GLPI, pedir aprobación a aprobador.ti, revertir y volver a ejecutar script/hash_sshd.sh.` } },\n];"
+      },
+      "id": "916b9c2a-8ead-4e54-bf1e-ffa02880570f",
+      "name": "Alertas C1 y C2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2660,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst e = $json;\nconst s = $('Validar JSON del script').first().json;\nreturn [{ json: { chat_id: e.chat_id, texto:\n`⚠️ C1 · Cambio en configuración crítica (autorizado)\nTipo: C1 — sshd_config distinto de la línea base (ISO 27001 A.8.9)\nFecha: ${fecha(s.ts)}\nHost: ${e.host}\nValor detectado: SHA-256 ${e.hash_recibido}\nSeveridad: INFORMATIVA\nTicket GLPI: Change #${e.change_aprobado} aprobado (${e.change_nombre})\nAcción sugerida: al cerrar el Change, aceptar el nuevo hash como línea base:\nSELECT monitor.aceptar_hash_sshd('${e.host}', '${e.hash_recibido}', 'Change #${e.change_aprobado}');` } }];"
+      },
+      "id": "d8d6daca-08f0-4953-8f15-e60fae42eb89",
+      "name": "Alerta C1 (cambio autorizado)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/killSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión').first().json.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "2da925fd-b214-44d4-bd3a-06acacb3a19a",
+      "name": "GLPI · cerrar sesión",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        220
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/initSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "259a3631-6068-46c9-9f58-de93802eca4f",
+      "name": "GLPI · iniciar sesión (cierre)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/Computer",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "searchText[name]",
+              "value": "=^{{ $('Comparar con línea base').first().json.host }}$"
+            },
+            {
+              "name": "range",
+              "value": "0-1"
+            }
+          ]
+        }
+      },
+      "id": "53c9873b-e678-41c9-9333-7ebfd7623272",
+      "name": "GLPI · servidor (cierre)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $('Comparar con línea base').first().json.ticket_abierto }}/ITILFollowup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $('Comparar con línea base').first().json.ticket_abierto,\n  content: '<p><b>Verificación automática (N8N):</b> el hash SHA-256 de sshd_config volvió a la línea base ('\n    + $('Comparar con línea base').first().json.hash_recibido + ') a las '\n    + $('Validar JSON del script').first().json.ts + '. Se procede al cierre automático.</p>'\n} }) }}"
+      },
+      "id": "8daa9052-5936-4977-b033-b6f7374b1e4b",
+      "name": "GLPI · seguimiento hash restaurado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $('Comparar con línea base').first().json.ticket_abierto }}/ITILSolution",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $('Comparar con línea base').first().json.ticket_abierto,\n  content: '<p>Configuración revertida a la línea base mediante el Change aprobado. Hash verificado por script/hash_sshd.sh. Cierre automático por N8N.</p>'\n} }) }}"
+      },
+      "id": "04a04f68-095e-4e0b-8181-197620fdf62e",
+      "name": "GLPI · solución",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $('Comparar con línea base').first().json.ticket_abierto }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: { status: 6 } }) }}"
+      },
+      "id": "6a54cb4a-9b01-4e0a-8165-1bac2d2c203a",
+      "name": "GLPI · cerrar incidente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1780,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Problem",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  name: 'Causa raíz: cambio no autorizado en sshd_config (incidente #' + $('Comparar con línea base').first().json.ticket_abierto + ')',\n  content: '<p>Problema registrado automáticamente por N8N al cerrar el incidente #'\n    + $('Comparar con línea base').first().json.ticket_abierto + '. El equipo de TI debe completar el análisis.</p>',\n  symptomcontent: '<p>El hash SHA-256 de sshd_config de ' + $('Comparar con línea base').first().json.host\n    + ' difirió de la línea base (alertas C1 y C2) sin un Change aprobado.</p>',\n  causecontent: '<p>Modificación manual de /etc/ssh/sshd_config (PermitRootLogin) realizada fuera del proceso de habilitación de cambios: no existía un Change aprobado (ISO 27001 A.8.32).</p>',\n  impactcontent: '<p>Exposición del servicio SSH a inicio de sesión de root mientras el cambio estuvo activo. Sin evidencia de acceso indebido.</p>',\n  urgency: 4, impact: 4,\n  items_id: { Computer: [ $('GLPI · servidor (cierre)').first().json[0]?.id ?? $('GLPI · servidor (cierre)').first().json.id ] },\n} }) }}"
+      },
+      "id": "b5248114-1cea-476c-ab33-5ca1137d1402",
+      "name": "GLPI · registrar problema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Problem_Ticket",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: { problems_id: $('GLPI · registrar problema').first().json.id, tickets_id: $('Comparar con línea base').first().json.ticket_abierto } }) }}"
+      },
+      "id": "37919cc8-4d4f-4232-9a58-ca37734fe1f7",
+      "name": "GLPI · vincular problema al incidente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2220,
+        620
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT * FROM monitor.cerrar_incidente_sshd({{ $('Comparar con línea base').first().json.ticket_abierto }}, {{ $('GLPI · registrar problema').first().json.id }});",
+        "options": {}
+      },
+      "id": "d17181d5-9a67-4c19-a685-91d891f7110e",
+      "name": "Marcar cierre (PostgreSQL)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2440,
+        620
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cred-pg-monitor",
+          "name": "PG Monitor (monitor_n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\nconst r = $json;\nconst p = $('GLPI · registrar problema').first().json.id;\nreturn [{ json: { chat_id: r.chat_id, texto:\n`✅ Incidente cerrado automáticamente\nFecha: ${fecha(r.cerrado_en)}\nHost: ${$('Comparar con línea base').first().json.host}\nValor detectado: hash de sshd_config = línea base\nTicket GLPI: #${r.ticket_id} cerrado en ${r.minutos} min (${r.dentro_sla ? 'dentro' : 'FUERA'} del SLA de 1 h)\nProblema GLPI: #${p} (causa raíz registrada)` } }];"
+      },
+      "id": "0bb20d11-6da8-4685-bb53-a172b424e287",
+      "name": "Mensaje de cierre",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2660,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/killSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (cierre)').first().json.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "0c0d78ec-60e2-4ce1-ac4f-72dd1e850999",
+      "name": "GLPI · cerrar sesión (cierre)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        780
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "54a228c8-e1f4-47b2-bcd0-cc5dd0558c6e",
+      "name": "Cada 5 minutos (C3)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM monitor.incidentes_sshd_vencidos();",
+        "options": {}
+      },
+      "id": "230f0218-8557-4f91-9cb0-f0bf030562d4",
+      "name": "Incidentes vencidos (PostgreSQL)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        1000
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cred-pg-monitor",
+          "name": "PG Monitor (monitor_n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/initSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "id": "5fa9472b-bcb4-441f-80f3-65c335e04ba8",
+      "name": "GLPI · iniciar sesión (C3)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1000
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un ítem por incidente vencido, con la sesión de GLPI ya abierta\nreturn $('Incidentes vencidos (PostgreSQL)').all().map(i => ({ json: i.json }));"
+      },
+      "id": "e8effe75-81f6-4179-93b4-3486b9762cf9",
+      "name": "Un ítem por incidente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $json.ticket_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (C3)').first().json.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "be4b43f5-2d3b-45b9-971c-680889f02c88",
+      "name": "GLPI · estado del ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        1000
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fecha = (iso) => new Date(iso || Date.now()).toLocaleString('es-CR', {\n  timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });\n\n// Solo alerta si el ticket sigue abierto en GLPI (estado < 5)\nconst vencidos = $('Incidentes vencidos (PostgreSQL)').all().map(i => i.json);\nconst out = [];\nfor (const [idx, item] of $input.all().entries()) {\n  const t = item.json;\n  const v = vencidos[idx];\n  if (!t || !v || Number(t.status) >= 5) continue;\n  out.push({ json: { ticket_id: v.ticket_id, chat_id: v.chat_id, texto:\n`⏰ C3 · SLA vencido\nTipo: C3 — incidente crítico abierto más de ${v.umbral} min (ISO 27001 A.5.26 · ITIL SLA)\nFecha: ${fecha()}\nHost: ${v.host}\nValor detectado: abierto desde ${fecha(v.abierto_en)} (${v.minutos} min); vencimiento GLPI: ${t.time_to_resolve || 'n/d'}\nSeveridad: CRÍTICA\nTicket GLPI: #${v.ticket_id}\nAcción sugerida: escalar a la jefatura de TI, aprobar el Change y revertir sshd_config de inmediato.` } });\n}\nreturn out;"
+      },
+      "id": "136a6921-92b9-482d-970f-3f03b236973e",
+      "name": "C3 · SLA vencido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://glpi/apirest.php/Ticket/{{ $json.ticket_id }}/ITILFollowup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (C3)').first().json.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: {\n  itemtype: 'Ticket', items_id: $json.ticket_id,\n  content: '<p><b>C3 (A.5.26 · ITIL SLA):</b> el incidente crítico superó el umbral sin cerrarse. Alerta enviada a Telegram y escalado a la jefatura de TI.</p>'\n} }) }}"
+      },
+      "id": "28fa6920-5981-422f-aa6e-3d8cfbcfb4ec",
+      "name": "GLPI · seguimiento C3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        920
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT monitor.marcar_c3_sshd({{ $('C3 · SLA vencido').item.json.ticket_id }});",
+        "options": {}
+      },
+      "id": "cd368566-8622-4fc7-b2b1-815f7f39072f",
+      "name": "Marcar C3 enviada",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        920
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cred-pg-monitor",
+          "name": "PG Monitor (monitor_n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://glpi/apirest.php/killSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI · iniciar sesión (C3)').first().json.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "dc6da9eb-c993-4247-a9e6-41685ae1d6c5",
+      "name": "GLPI · cerrar sesión (C3)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        920
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "cred-glpi",
+          "name": "GLPI API NutriAnimales"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "0c46e0fb-04ef-4153-bd84-063355ad0fb8",
+      "name": "Enviar C3 a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        1080
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "cred-telegram",
+          "name": "Telegram Bot NutriAnimales"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook hash sshd_config": {
+      "main": [
+        [
+          {
+            "node": "Validar JSON del script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar JSON del script": {
+      "main": [
+        [
+          {
+            "node": "Comparar con línea base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparar con línea base": {
+      "main": [
+        [
+          {
+            "node": "¿Qué ocurrió?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Qué ocurrió?": {
+      "main": [
+        [
+          {
+            "node": "Mensaje línea base",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GLPI · iniciar sesión",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GLPI · iniciar sesión (cierre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje línea base": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · iniciar sesión": {
+      "main": [
+        [
+          {
+            "node": "GLPI · buscar servidor en CMDB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · buscar servidor en CMDB": {
+      "main": [
+        [
+          {
+            "node": "GLPI · Changes del servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · Changes del servidor": {
+      "main": [
+        [
+          {
+            "node": "GLPI · listar Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · listar Changes": {
+      "main": [
+        [
+          {
+            "node": "C2 · ¿hay Change aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C2 · ¿hay Change aprobado?": {
+      "main": [
+        [
+          {
+            "node": "¿Change aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Change aprobado?": {
+      "main": [
+        [
+          {
+            "node": "GLPI · crear incidente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta C1 (cambio autorizado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · crear incidente": {
+      "main": [
+        [
+          {
+            "node": "GLPI · seguimiento C2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · seguimiento C2": {
+      "main": [
+        [
+          {
+            "node": "Registrar incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar incidente": {
+      "main": [
+        [
+          {
+            "node": "Alertas C1 y C2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GLPI · cerrar sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alertas C1 y C2": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta C1 (cambio autorizado)": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · iniciar sesión (cierre)": {
+      "main": [
+        [
+          {
+            "node": "GLPI · servidor (cierre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · servidor (cierre)": {
+      "main": [
+        [
+          {
+            "node": "GLPI · seguimiento hash restaurado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · seguimiento hash restaurado": {
+      "main": [
+        [
+          {
+            "node": "GLPI · solución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · solución": {
+      "main": [
+        [
+          {
+            "node": "GLPI · cerrar incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · cerrar incidente": {
+      "main": [
+        [
+          {
+            "node": "GLPI · registrar problema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · registrar problema": {
+      "main": [
+        [
+          {
+            "node": "GLPI · vincular problema al incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · vincular problema al incidente": {
+      "main": [
+        [
+          {
+            "node": "Marcar cierre (PostgreSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar cierre (PostgreSQL)": {
+      "main": [
+        [
+          {
+            "node": "Mensaje de cierre",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GLPI · cerrar sesión (cierre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje de cierre": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada 5 minutos (C3)": {
+      "main": [
+        [
+          {
+            "node": "Incidentes vencidos (PostgreSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incidentes vencidos (PostgreSQL)": {
+      "main": [
+        [
+          {
+            "node": "GLPI · iniciar sesión (C3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · iniciar sesión (C3)": {
+      "main": [
+        [
+          {
+            "node": "Un ítem por incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un ítem por incidente": {
+      "main": [
+        [
+          {
+            "node": "GLPI · estado del ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · estado del ticket": {
+      "main": [
+        [
+          {
+            "node": "C3 · SLA vencido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C3 · SLA vencido": {
+      "main": [
+        [
+          {
+            "node": "GLPI · seguimiento C3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enviar C3 a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLPI · seguimiento C3": {
+      "main": [
+        [
+          {
+            "node": "Marcar C3 enviada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar C3 enviada": {
+      "main": [
+        [
+          {
+            "node": "GLPI · cerrar sesión (C3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {}
+}

@@ -15,6 +15,97 @@ reproducibles, todo orquestado con N8N y notificado por Telegram.
 
 ---
 
+## Proyecto II — GLPI (ITSM / CMDB) + N8N + Telegram
+
+Continuidad del Proyecto I: GLPI 11 gestiona lo que el stack detecta.
+Un cambio en `sshd_config` del servidor `nutrianimales-srv01` crea un
+incidente con SLA crítico de 1 hora, dispara las alertas **C1** (A.8.9) y
+**C2** (A.8.32) y, al revertirse, N8N cierra el incidente y registra el
+problema con causa raíz. **C3** (A.5.26) avisa si el incidente supera 1 hora.
+
+| Entregable | Ruta |
+|---|---|
+| Compose con GLPI | `docker-compose.yml` (servicios `glpi`, `glpi-db`, `srv01`) |
+| Variables sin valores reales | `.env.example` |
+| Flujo de N8N | `n8n_workflow.json` (= `n8n/workflows/04_glpi_sshd.json`) |
+| Script de hash | `script/hash_sshd.sh` |
+| SGSI | `docs/01_documento_base.docx`, `02_politica_cambios.docx`, `03_registro_riesgos.xlsx`, `04_SoA.xlsx`, `05_informe_auditoria.docx` |
+| Informe técnico | `informe/Informe_Tecnico_Proyecto_II.docx` |
+| Guion de la exposición | `docs/proyecto2/guion_exposicion.md` |
+| Despliegue en GCP (acceso, túnel, contraseñas, demo) | [`docs/proyecto2/despliegue_gcp.md`](docs/proyecto2/despliegue_gcp.md) |
+
+### Instalación (macOS, Linux o Windows + WSL2)
+
+```bash
+git clone https://github.com/Gab20031995/GRUPO5SEGURIDAD.git && cd GRUPO5SEGURIDAD
+git checkout proyecto-ii
+
+# 1. .env con contraseñas aleatorias (incluye las de GLPI) y certificado de Nginx
+./scripts/setup.sh
+nano .env          # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID y demás valores reales (ver §1)
+
+# 2. Levantar todo (Proyecto I + GLPI + srv01). La 1.ª vez GLPI instala su BD (~2 min)
+docker compose up -d --build
+
+# 3. Configurar GLPI: API REST, zona horaria, CMDB, SLA, regla, usuarios y tokens
+./glpi/bootstrap/bootstrap.sh          # escribe GLPI_APP_TOKEN / GLPI_USER_TOKEN en .env
+```
+
+> **Base de datos ya creada (equipos que vienen del Proyecto I):** los scripts
+> de `postgres/init/` solo corren al crear la BD. Aplicar el del Proyecto II con:
+> `docker compose exec -T -u postgres postgres psql -U postgres -f /docker-entrypoint-initdb.d/08_proyecto2_sshd.sql`
+
+**4. N8N** (`https://localhost:8443`):
+
+1. Crear la credencial **GLPI API NutriAnimales**, tipo *Custom Auth*, con
+   los valores de `.env`:
+   ```json
+   {"headers": {"App-Token": "<GLPI_APP_TOKEN>", "Authorization": "user_token <GLPI_USER_TOKEN>"}}
+   ```
+2. Las otras tres ya existen desde el Proyecto I: *PG Monitor (monitor_n8n)*,
+   *Telegram Bot NutriAnimales* y *Token Webhook Host*.
+3. *Workflows → Import from File* → `n8n_workflow.json`; revisar que cada
+   nodo tenga su credencial y **activar/publicar** el flujo.
+
+**5. Probar:** `./script/hash_sshd.sh` → Telegram recibe "Línea base registrada".
+Programarlo cada 5 minutos con cron (ruta absoluta del repo):
+
+```cron
+*/5 * * * * /ruta/al/repo/script/hash_sshd.sh >> /ruta/al/repo/script/hash_sshd.log 2>&1
+```
+
+### Accesos
+
+| Servicio | URL | Usuario |
+|---|---|---|
+| GLPI | `https://localhost:8445` | `grupo5` (exposición), `aprobador.ti` (aprueba Changes); contraseñas en `.env` (`GLPI_GRUPO_PASSWORD`, `GLPI_APROBADOR_PASSWORD`). Cambiar la clave de `glpi` (Super-Admin por defecto). |
+| N8N | `https://localhost:8443` | el del Proyecto I |
+
+### Comandos de la demostración
+
+```bash
+# Cambio no autorizado (paso 2 del estudio de caso)
+sed -i.bak 's/^PermitRootLogin no/PermitRootLogin yes/' srv01/conf/sshd_config && rm srv01/conf/sshd_config.bak
+./script/hash_sshd.sh                       # -> C1 + C2 + incidente en GLPI
+
+# Revertir (paso 4) y verificar el cierre automático (paso 5)
+git checkout -- srv01/conf/sshd_config && docker compose restart srv01
+./script/hash_sshd.sh                       # -> incidente cerrado + problema
+
+# C3 sin esperar 1 hora: bajar el umbral (y volver a 60 al terminar)
+docker compose exec -T -u postgres postgres psql -U postgres -d nutrianimales_db \
+  -c "UPDATE monitor.config SET valor='2' WHERE clave='c3_umbral_minutos';"
+
+# Aceptar un cambio autorizado como nueva línea base (tras cerrar su Change)
+docker compose exec -T -u postgres postgres psql -U postgres -d nutrianimales_db \
+  -c "SELECT monitor.aceptar_hash_sshd('nutrianimales-srv01','<hash>','Change #N');"
+```
+
+Paso a paso completo con los 12 puntos de verificación del enunciado:
+[`docs/proyecto2/guion_exposicion.md`](docs/proyecto2/guion_exposicion.md).
+
+---
+
 ## 1. Levantar el sistema en menos de 5 minutos
 
 Requisitos: Docker + Docker Compose v2, `openssl`, y `node` (solo para el

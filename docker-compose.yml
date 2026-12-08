@@ -116,9 +116,11 @@ services:
     depends_on:
       - n8n
       - pgadmin
+      - glpi
     ports:
       - "8080:8080"     # HTTP -> redirige a HTTPS
       - "8443:8443"     # HTTPS (único punto de entrada)
+      - "8445:8445"     # HTTPS GLPI (Proyecto II)
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -128,6 +130,87 @@ services:
       nutrianimales-edge: {}
     security_opt:
       - no-new-privileges:true
+
+  # ===============================================================
+  #  Proyecto II — GLPI (ITSM / CMDB)
+  #  Misma política que el resto del stack: red interna sin salida,
+  #  sin "ports:" propios, acceso solo por Nginx (puerto 8445).
+  #  Volúmenes con nombre: las imágenes corren como usuarios no-root
+  #  (www-data / mysql) y así conservan los permisos correctos.
+  # ===============================================================
+  glpi-db:
+    image: mysql:8.4
+    container_name: nutri_glpi_db
+    restart: unless-stopped
+    # Sin "ports:" -> la BD de GLPI NO se expone al host
+    environment:
+      MYSQL_ROOT_PASSWORD: ${GLPI_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${GLPI_DB_NAME}
+      MYSQL_USER: ${GLPI_DB_USER}
+      MYSQL_PASSWORD: ${GLPI_DB_PASSWORD}
+      TZ: America/Costa_Rica
+    volumes:
+      - glpi_db:/var/lib/mysql
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.51
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  glpi:
+    image: glpi/glpi:${GLPI_VERSION:-11.0.14}
+    container_name: nutri_glpi
+    restart: unless-stopped
+    depends_on:
+      glpi-db:
+        condition: service_healthy
+    environment:
+      # Con las 5 variables GLPI_DB_* la imagen instala la BD automáticamente
+      GLPI_DB_HOST: glpi-db
+      GLPI_DB_PORT: 3306
+      GLPI_DB_NAME: ${GLPI_DB_NAME}
+      GLPI_DB_USER: ${GLPI_DB_USER}
+      GLPI_DB_PASSWORD: ${GLPI_DB_PASSWORD}
+      TZ: America/Costa_Rica
+    volumes:
+      - glpi_data:/var/glpi
+      - ./glpi/bootstrap:/opt/bootstrap:ro   # glpi_bootstrap.php (configuración inicial)
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.50
+    security_opt:
+      - no-new-privileges:true
+
+  # ---------------------------------------------------------------
+  # nutrianimales-srv01 — servidor SSH dedicado (D3). Su sshd_config es
+  # el archivo crítico de las alertas C1/C2. Se monta la CARPETA (no el
+  # archivo) para que los cambios hechos en el host se vean adentro.
+  # Aplicar un cambio:  docker compose restart srv01
+  # ---------------------------------------------------------------
+  srv01:
+    build: ./srv01
+    image: nutrianimales/srv01:latest
+    container_name: nutrianimales-srv01
+    hostname: nutrianimales-srv01
+    restart: unless-stopped
+    # Sin "ports:" -> SSH solo dentro de la red Docker
+    volumes:
+      - ./srv01/conf:/etc/ssh/conf:ro
+    environment:
+      TZ: America/Costa_Rica
+    networks:
+      nutrianimales-net:
+        ipv4_address: 172.28.0.60
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/sbin/sshd -t -f /etc/ssh/conf/sshd_config"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # ---------------------------------------------------------------
   # OPCIONAL: túnel público SOLO para el webhook del bot de Telegram.
@@ -145,6 +228,10 @@ services:
       - nginx
     networks:
       - nutrianimales-edge
+
+volumes:
+  glpi_data:
+  glpi_db:
 
 networks:
   nutrianimales-net:

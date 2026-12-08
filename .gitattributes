@@ -1,0 +1,8 @@
+# Finales de línea fijos (D2: el equipo usa Windows, macOS y Linux).
+# Si Git convirtiera sshd_config a CRLF en Windows, su SHA-256 cambiaría
+# y la alerta C1 se dispararía sin que nadie haya tocado la configuración.
+srv01/conf/sshd_config  text eol=lf
+*.sh                    text eol=lf
+*.sql                   text eol=lf
+Dockerfile              text eol=lf
+*.conf                  text eol=lf

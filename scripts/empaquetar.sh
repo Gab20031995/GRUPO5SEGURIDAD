@@ -4,7 +4,8 @@
 #  git (HEAD). Así nunca entran .env, data/, backups/, certificados,
 #  monitor_host.env ni evidencias/ (todos están en .gitignore).
 #
-#  Uso: ./scripts/empaquetar.sh   ->  ../entrega/nutrianimales-seguridad_<fecha>.zip
+#  Uso: ./scripts/empaquetar.sh            ->  ../entrega/nutrianimales-seguridad_<fecha>.zip
+#       ./scripts/empaquetar.sh proyecto-ii ->  ../entrega/proyecto-ii_<fecha>.zip
 # =====================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,8 +16,9 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
 fi
 
 DEST="../entrega"; mkdir -p "$DEST"
-ZIP="$DEST/nutrianimales-seguridad_$(date +%Y%m%d).zip"
-git archive --format=zip --prefix=nutrianimales-seguridad/ -o "$ZIP" HEAD
+NOMBRE="${1:-nutrianimales-seguridad}"
+ZIP="$DEST/${NOMBRE}_$(date +%Y%m%d).zip"
+git archive --format=zip --prefix="$NOMBRE/" -o "$ZIP" HEAD
 
 # Verificación: ningún archivo prohibido ni valor real de .env dentro del ZIP
 python3 -I - "$ZIP" <<'PY' || { rm -f "$ZIP"; exit 1; }
